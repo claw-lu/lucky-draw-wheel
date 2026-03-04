@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Draw Wheel</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      color: #fff;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      text-align: center;
+      background: linear-gradient(90deg, #f7971e, #ffd200, #f7971e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      color: #a0aec0;
+      margin-bottom: 30px;
+      font-size: 0.95rem;
+    }
+
+    .main-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      justify-content: center;
+      align-items: flex-start;
+      width: 100%;
+      max-width: 1000px;
+    }
+
+    .wheel-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 420px;
+      height: 420px;
+    }
+
+    #wheel-canvas {
+      border-radius: 50%;
+      box-shadow: 0 0 40px rgba(247, 151, 30, 0.4), 0 0 80px rgba(247, 151, 30, 0.1);
+      display: block;
+    }
+
+    .pointer {
+      position: absolute;
+      top: 50%;
+      right: -18px;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-top: 18px solid transparent;
+      border-bottom: 18px solid transparent;
+      border-right: 36px solid #f7971e;
+      filter: drop-shadow(0 0 6px rgba(247, 151, 30, 0.8));
+      z-index: 10;
+    }
+
+    .center-button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffd200, #f7971e);
+      border: 4px solid #fff;
+      box-shadow: 0 0 15px rgba(247, 151, 30, 0.6);
+      cursor: pointer;
+      font-size: 0.7rem;
+      font-weight: bold;
+      color: #1a1a2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: transform 0.1s;
+    }
+
+    .center-button:hover {
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+
+    .center-button:active {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    #spin-btn {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #1a1a2e;
+      border: none;
+      padding: 14px 50px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 20px rgba(247, 151, 30, 0.5);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    #spin-btn:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 6px 28px rgba(247, 151, 30, 0.7);
+    }
+
+    #spin-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .entries-section {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 24px;
+      min-width: 280px;
+      max-width: 320px;
+      backdrop-filter: blur(10px);
+    }
+
+    .entries-section h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: #ffd200;
+      letter-spacing: 1px;
+    }
+
+    .entries-list {
+      list-style: none;
+      max-height: 320px;
+      overflow-y: auto;
+      margin-bottom: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(247, 151, 30, 0.4) transparent;
+    }
+
+    .entries-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .entries-list::-webkit-scrollbar-thumb {
+      background: rgba(247, 151, 30, 0.4);
+      border-radius: 3px;
+    }
+
+    .entry-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      transition: background 0.2s;
+    }
+
+    .entry-item:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .entry-color {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .entry-name {
+      flex: 1;
+      font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .entry-remove {
+      background: none;
+      border: none;
+      color: #fc5c7d;
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 0 2px;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+      flex-shrink: 0;
+    }
+
+    .entry-remove:hover {
+      opacity: 1;
+    }
+
+    .add-entry-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-entry-form input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .add-entry-form input::placeholder {
+      color: #718096;
+    }
+
+    .add-entry-form input:focus {
+      border-color: rgba(247, 151, 30, 0.6);
+    }
+
+    .add-entry-form button {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #1a1a2e;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .add-entry-form button:hover {
+      transform: scale(1.05);
+    }
+
+    .entry-count {
+      font-size: 0.78rem;
+      color: #718096;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    /* Winner Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 2px solid rgba(247, 151, 30, 0.5);
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 0 60px rgba(247, 151, 30, 0.3);
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .modal .trophy {
+      font-size: 4rem;
+      margin-bottom: 10px;
+      animation: bounce 0.6s ease infinite alternate;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-8px); }
+    }
+
+    .modal h2 {
+      font-size: 1rem;
+      color: #a0aec0;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .modal .winner-name {
+      font-size: 2rem;
+      font-weight: bold;
+      background: linear-gradient(90deg, #f7971e, #ffd200, #f7971e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 24px;
+      word-break: break-word;
+    }
+
+    .modal-close {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #1a1a2e;
+      border: none;
+      padding: 12px 36px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .modal-close:hover {
+      transform: scale(1.05);
+    }
+
+    .confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 1.8rem; }
+      .wheel-wrapper { width: 300px; height: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Lucky Draw Wheel</h1>
+  <p class="subtitle">Spin the wheel to pick a random winner!</p>
+
+  <div class="main-container">
+    <div class="wheel-section">
+      <div class="wheel-wrapper">
+        <canvas id="wheel-canvas" width="420" height="420"></canvas>
+        <div class="pointer"></div>
+        <button class="center-button" id="center-spin-btn">SPIN!</button>
+      </div>
+      <button id="spin-btn">SPIN THE WHEEL</button>
+    </div>
+
+    <div class="entries-section">
+      <h2>PARTICIPANTS</h2>
+      <ul class="entries-list" id="entries-list"></ul>
+      <div class="add-entry-form">
+        <input type="text" id="new-entry" placeholder="Add participant..." maxlength="30" />
+        <button id="add-btn">+</button>
+      </div>
+      <p class="entry-count" id="entry-count"></p>
+    </div>
+  </div>
+
+  <!-- Winner Modal -->
+  <div class="modal-overlay" id="winner-modal">
+    <div class="modal">
+      <div class="trophy">🏆</div>
+      <h2>Winner!</h2>
+      <div class="winner-name" id="winner-name"></div>
+      <button class="modal-close" id="modal-close">Awesome!</button>
+    </div>
+  </div>
+
+  <!-- Confetti -->
+  <div class="confetti-container" id="confetti-container"></div>
+
+  <script>
+    const COLORS = [
+      '#e74c3c', '#e67e22', '#f1c40f', '#2ecc71',
+      '#1abc9c', '#3498db', '#9b59b6', '#e91e63',
+      '#ff5722', '#00bcd4', '#8bc34a', '#ff9800',
+      '#673ab7', '#009688', '#f44336', '#4caf50'
+    ];
+
+    let entries = [
+      'Alice', 'Bob', 'Charlie', 'Diana',
+      'Edward', 'Fiona', 'George', 'Hannah'
+    ];
+
+    let currentAngle = 0;
+    let spinning = false;
+
+    const canvas = document.getElementById('wheel-canvas');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spin-btn');
+    const centerSpinBtn = document.getElementById('center-spin-btn');
+    const addBtn = document.getElementById('add-btn');
+    const newEntryInput = document.getElementById('new-entry');
+    const entriesList = document.getElementById('entries-list');
+    const entryCount = document.getElementById('entry-count');
+    const winnerModal = document.getElementById('winner-modal');
+    const winnerName = document.getElementById('winner-name');
+    const modalClose = document.getElementById('modal-close');
+    const confettiContainer = document.getElementById('confetti-container');
+
+    function getColor(index) {
+      return COLORS[index % COLORS.length];
+    }
+
+    function drawWheel() {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = cx - 8;
+      const count = entries.length;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (count === 0) {
+        ctx.fillStyle = '#2d3748';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#718096';
+        ctx.font = '18px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('Add participants', cx, cy);
+        return;
+      }
+
+      const arc = (Math.PI * 2) / count;
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = currentAngle + arc * i;
+        const endAngle = startAngle + arc;
+        const color = getColor(i);
+
+        // Segment fill
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        // Segment border
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Label
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${count > 12 ? 11 : 14}px Segoe UI`;
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 4;
+        const text = entries[i].length > 12 ? entries[i].slice(0, 12) + '…' : entries[i];
+        ctx.fillText(text, radius - 12, 5);
+        ctx.restore();
+      }
+
+      // Outer ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Inner circle
+      ctx.beginPath();
+      ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function renderEntries() {
+      entriesList.innerHTML = '';
+      entries.forEach((name, i) => {
+        const li = document.createElement('li');
+        li.className = 'entry-item';
+        li.innerHTML = `
+          <div class="entry-color" style="background:${getColor(i)}"></div>
+          <span class="entry-name">${escapeHtml(name)}</span>
+          <button class="entry-remove" data-index="${i}" title="Remove">×</button>
+        `;
+        entriesList.appendChild(li);
+      });
+      entryCount.textContent = `${entries.length} participant${entries.length !== 1 ? 's' : ''}`;
+      drawWheel();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+
+    function addEntry() {
+      const name = newEntryInput.value.trim();
+      if (!name) return;
+      if (entries.length >= 30) {
+        alert('Maximum 30 participants allowed.');
+        return;
+      }
+      entries.push(name);
+      newEntryInput.value = '';
+      renderEntries();
+    }
+
+    function removeEntry(index) {
+      if (entries.length <= 1) {
+        alert('You need at least 1 participant.');
+        return;
+      }
+      entries.splice(index, 1);
+      renderEntries();
+    }
+
+    function spin() {
+      if (spinning || entries.length < 2) return;
+      spinning = true;
+      spinBtn.disabled = true;
+      centerSpinBtn.disabled = true;
+
+      const arc = (Math.PI * 2) / entries.length;
+      // Determine winner index
+      const winnerIndex = Math.floor(Math.random() * entries.length);
+
+      // Extra full rotations (5-8) plus angle to land on winner
+      const extraSpins = (5 + Math.floor(Math.random() * 4)) * Math.PI * 2;
+      // Pointer is at right (0 rad). We want winnerIndex segment at the pointer.
+      // Segment i starts at currentAngle + arc*i
+      // Center of segment i is at currentAngle + arc*i + arc/2
+      // We need that center to be at angle 0 (right/pointer side) after spinning.
+      // So target rotation: -(currentAngle + arc*winnerIndex + arc/2) mod 2PI
+      const targetAngle = -(currentAngle + arc * winnerIndex + arc / 2);
+      const totalRotation = extraSpins + ((targetAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+
+      const startAngle = currentAngle;
+      const duration = 4000 + Math.random() * 1500;
+      const startTime = performance.now();
+
+      function easeOut(t) {
+        return 1 - Math.pow(1 - t, 4);
+      }
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const easedT = easeOut(t);
+        currentAngle = startAngle + totalRotation * easedT;
+        drawWheel();
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          currentAngle = startAngle + totalRotation;
+          drawWheel();
+          spinning = false;
+          spinBtn.disabled = false;
+          centerSpinBtn.disabled = false;
+          showWinner(entries[winnerIndex]);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function showWinner(name) {
+      winnerName.textContent = name;
+      winnerModal.classList.add('active');
+      spawnConfetti();
+    }
+
+    function spawnConfetti() {
+      confettiContainer.innerHTML = '';
+      const colors = ['#f7971e', '#ffd200', '#e74c3c', '#2ecc71', '#3498db', '#9b59b6', '#e91e63'];
+      for (let i = 0; i < 80; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const left = Math.random() * 100;
+        const delay = Math.random() * 1;
+        const duration = 2 + Math.random() * 2;
+        const size = 6 + Math.random() * 8;
+        const shape = Math.random() > 0.5 ? '50%' : '0';
+        piece.style.cssText = `
+          left: ${left}%;
+          background: ${color};
+          width: ${size}px;
+          height: ${size}px;
+          border-radius: ${shape};
+          animation-duration: ${duration}s;
+          animation-delay: ${delay}s;
+        `;
+        confettiContainer.appendChild(piece);
+      }
+      setTimeout(() => { confettiContainer.innerHTML = ''; }, 4000);
+    }
+
+    // Event listeners
+    spinBtn.addEventListener('click', spin);
+    centerSpinBtn.addEventListener('click', spin);
+
+    addBtn.addEventListener('click', addEntry);
+
+    newEntryInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addEntry();
+    });
+
+    entriesList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.entry-remove');
+      if (btn) removeEntry(parseInt(btn.dataset.index));
+    });
+
+    modalClose.addEventListener('click', () => {
+      winnerModal.classList.remove('active');
+    });
+
+    winnerModal.addEventListener('click', (e) => {
+      if (e.target === winnerModal) winnerModal.classList.remove('active');
+    });
+
+    // Init
+    renderEntries();
+  </script>
+</body>
+</html>
